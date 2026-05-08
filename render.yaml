@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: code-share-frontend
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: NEXT_PUBLIC_BACKEND_URL
+        sync: false
