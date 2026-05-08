@@ -61,9 +61,7 @@ function CreateRoomContent() {
         console.log("Room created with ID:", roomId);
         setRoomId(roomId);
 
-        // Navigate to the room directly since we're already joined via create-room
-        // router.push(`/room/${roomId}?username=${encodeURIComponent(username)}`);
-        setIsCreating(false);
+        router.push(`/room/${roomId}?username=${encodeURIComponent(username)}`);
       } catch (error) {
         console.error("Failed to create room:", error);
         setError(

@@ -13,6 +13,18 @@ export default function CodeEditor({
   const [code, setCode] = useState(initialValue);
   const [language, setLanguage] = useState("javascript");
   const [theme, setTheme] = useState("vs-dark");
+  const [editorLoaded, setEditorLoaded] = useState(false);
+  const [useFallbackEditor, setUseFallbackEditor] = useState(false);
+
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (!editorLoaded) {
+        setUseFallbackEditor(true);
+      }
+    }, 8000);
+
+    return () => clearTimeout(timeoutId);
+  }, [editorLoaded]);
 
   // Update code when initialValue changes, but only in readOnly mode
   useEffect(() => {
@@ -24,17 +36,19 @@ export default function CodeEditor({
 
   // Handle code changes
   const handleEditorChange = (value) => {
-    setCode(value);
+    const nextCode = value || "";
+
+    setCode(nextCode);
 
     // If onCodeChange callback is provided, call it
     if (onCodeChange) {
-      onCodeChange(value);
+      onCodeChange(nextCode);
     }
 
     // If not in read-only mode, emit code update to server
     if (!readOnly) {
       const socket = getSocket();
-      socket.emit("code-update", { code: value });
+      socket.emit("code-update", { code: nextCode });
     }
   };
 
@@ -82,20 +96,36 @@ export default function CodeEditor({
       </div>
 
       <div className="flex-grow border border-gray-700 rounded-b-md overflow-hidden">
-        <Editor
-          height="100%"
-          language={language}
-          value={code}
-          theme={theme}
-          onChange={handleEditorChange}
-          options={{
-            readOnly,
-            minimap: { enabled: true },
-            scrollBeyondLastLine: false,
-            fontSize: 14,
-            automaticLayout: true,
-          }}
-        />
+        {useFallbackEditor ? (
+          <textarea
+            className="h-full w-full resize-none bg-gray-950 p-4 font-mono text-sm text-gray-100 outline-none"
+            value={code}
+            onChange={(event) => handleEditorChange(event.target.value)}
+            readOnly={readOnly}
+            spellCheck={false}
+          />
+        ) : (
+          <Editor
+            height="100%"
+            language={language}
+            value={code}
+            theme={theme}
+            loading={
+              <div className="flex h-full items-center justify-center bg-gray-950 text-gray-300">
+                Loading editor...
+              </div>
+            }
+            onMount={() => setEditorLoaded(true)}
+            onChange={handleEditorChange}
+            options={{
+              readOnly,
+              minimap: { enabled: true },
+              scrollBeyondLastLine: false,
+              fontSize: 14,
+              automaticLayout: true,
+            }}
+          />
+        )}
       </div>
     </div>
   );
